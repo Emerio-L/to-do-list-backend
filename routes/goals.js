@@ -8,11 +8,16 @@ let goals = [
 ];
 
 router.get('/getGoals', (req, res) => {
-  res.json(goals);
+  res.status(200).json(goals);
 });
 
 router.post('/addGoal', (req, res) => {
   const { name, description, duedate } = req.body;
+
+  if (!name || !description || !duedate) {
+    return res.status(400).json({ error: 'Parámetros incorrectos o faltantes' });
+  }
+
   const newGoal = {
     id_: Math.floor(Math.random() * 1000) + 1,
     name,
@@ -20,13 +25,23 @@ router.post('/addGoal', (req, res) => {
     duedate
   };
   goals.push(newGoal);
-  res.json(newGoal);
+  res.status(200).json(newGoal);
 });
 
 router.delete('/removeGoal/:id', (req, res) => {
   const goalId = parseInt(req.params.id);
+
+  if (isNaN(goalId)) {
+    return res.status(400).json({ error: 'ID de meta inválido' });
+  }
+
+  const goalExists = goals.some(goal => goal.id_ === goalId);
+  if (!goalExists) {
+    return res.status(400).json({ error: 'La meta no existe o el ID es incorrecto' });
+  }
+
   goals = goals.filter(goal => goal.id_ !== goalId);
-  res.json({ message: `Goal with id ${goalId} deleted` });
+  res.status(200).json({ message: `Goal with id ${goalId} deleted` });
 });
 
 module.exports = router;

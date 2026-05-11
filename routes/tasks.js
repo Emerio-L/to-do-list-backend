@@ -8,11 +8,16 @@ let tasks = [
 ];
 
 router.get('/getTasks', (req, res) => {
-  res.json(tasks);
+  res.status(200).json(tasks);
 });
 
 router.post('/addTask', (req, res) => {
   const { name, description, duedate } = req.body;
+
+  if (!name || !description || !duedate) {
+    return res.status(400).json({ error: 'Parámetros incorrectos o faltantes' });
+  }
+
   const newTask = {
     id_: Math.floor(Math.random() * 1000) + 1,
     name,
@@ -20,13 +25,23 @@ router.post('/addTask', (req, res) => {
     duedate
   };
   tasks.push(newTask);
-  res.json(newTask);
+  res.status(200).json(newTask);
 });
 
 router.delete('/removeTask/:id', (req, res) => {
   const taskId = parseInt(req.params.id);
+
+  if (isNaN(taskId)) {
+    return res.status(400).json({ error: 'ID de tarea inválido' });
+  }
+
+  const taskExists = tasks.some(task => task.id_ === taskId);
+  if (!taskExists) {
+    return res.status(400).json({ error: 'La tarea no existe o el ID es incorrecto' });
+  }
+
   tasks = tasks.filter(task => task.id_ !== taskId);
-  res.json({ message: `Task with id ${taskId} deleted` });
+  res.status(200).json({ message: `Task with id ${taskId} deleted` });
 });
 
 module.exports = router;
