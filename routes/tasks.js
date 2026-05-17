@@ -1,47 +1,55 @@
 var express = require('express');
 var router = express.Router();
+var TaskSchema = require('../models/task');
 
-let tasks = [
-    { id_: 1, name: 'Task 1', description: 'Description for Task 1', duedate: '2024-07-01' },
-    { id_: 2, name: 'Task 2', description: 'Description for Task 2', duedate: '2024-07-02' },
-    { id_: 3, name: 'Task 3', description: 'Description for Task 3', duedate: '2024-07-03' }
-];
-
-router.get('/getTasks', (req, res) => {
-  res.status(200).json(tasks);
+router.get('/getTasks', async function(req, res, next) {
+    try {
+        let response = await TaskSchema.find({});
+        return res.status(200).json(response);
+    } catch (err) {
+        res.status(500).json({
+            error: err.message || "Error fetching tasks"
+        });
+    }
 });
 
-router.post('/addTask', (req, res) => {
-  const { name, description, duedate } = req.body;
-
-  if (!name || !description || !duedate) {
-    return res.status(400).json({ error: 'Parámetros incorrectos o faltantes' });
-  }
-
-  const newTask = {
-    id_: Math.floor(Math.random() * 1000) + 1,
-    name,
-    description,
-    duedate
-  };
-  tasks.push(newTask);
-  res.status(200).json(newTask);
+router.post('/addTask', async function(req, res, next) {
+    if(req.body && req.body.name && req.body.description && req.body.duedate){
+        try {
+            req.body.duedate = new Date(req.body.duedate);
+            let task = new TaskSchema(req.body);
+            let response = await task.save();
+            return res.status(200).json(response);
+        } catch (err) {
+            res.status(500).json({
+                error: err.message || "Error saving task"
+            });
+        }
+    } else {
+        res.status(400).json({
+            error: "Missing required fields: name, description, duedate"
+        });
+    }
 });
 
-router.delete('/removeTask/:id', (req, res) => {
-  const taskId = parseInt(req.params.id);
-
-  if (isNaN(taskId)) {
-    return res.status(400).json({ error: 'ID de tarea inválido' });
-  }
-
-  const taskExists = tasks.some(task => task.id_ === taskId);
-  if (!taskExists) {
-    return res.status(400).json({ error: 'La tarea no existe o el ID es incorrecto' });
-  }
-
-  tasks = tasks.filter(task => task.id_ !== taskId);
-  res.status(200).json({ message: `Task with id ${taskId} deleted` });
+router.delete('/removeTask/:id', async function(req, res, next) {
+    if(req.params && req.params.id){
+        let id = req.params.id;
+        try {
+            await TaskSchema.findByIdAndDelete(id);
+            return res.status(200).json({
+                message: "Task removed successfully"
+            });
+        } catch (err) {
+            res.status(500).json({
+                error: err.message || "Error removing task"
+            });
+        }
+    } else {
+        res.status(400).json({
+            error: "Missing required fields: id"
+        });
+    }
 });
 
 module.exports = router;
