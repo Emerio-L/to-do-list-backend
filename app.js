@@ -6,12 +6,18 @@ var cookieParser = require('cookie-parser');
 var logger = require('morgan');
 const { connectDB } = require('./config/db');
 
+var cors = require('cors');
 var indexRouter = require('./routes/index');
 var usersRouter = require('./routes/users');
 var tasksRouter = require('./routes/tasks');
 var goalsRouter = require('./routes/goals');
 
 var app = express();
+
+app.use(cors({
+  origin: 'http://localhost:5173',
+  credentials: true
+}));
 
 // Connect to MongoDB
 connectDB();
@@ -27,6 +33,9 @@ app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use((req, res, next) => {
+  if (req.method === 'OPTIONS') {
+    return next();
+  }
   if (req.headers.authorization && req.headers.authorization === '123456') {
     next();
   } else {
